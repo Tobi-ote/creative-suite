@@ -10,6 +10,8 @@ def release(name, tmp):
     repo = 'https://github.com/storytold/' + name
     endpoint = 'https://api.github.com/repos/storytold/' + name + '/releases/latest'
     headers = {'User-Agent':'Creative-Suite-Pages'}
+    if os.environ.get('GITHUB_TOKEN'):
+        headers['Authorization']='Bearer '+os.environ['GITHUB_TOKEN']
     with urlopen(Request(endpoint, headers=headers),timeout=45) as r:
         data = json.load(r)
     asset = next(a for a in data['assets'] if re.fullmatch(name+r'-web-v?[0-9.]+\.zip',a['name']))
