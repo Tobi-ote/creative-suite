@@ -44,6 +44,21 @@ def install(archive,digest,dest):
     if not (dest/'index.html').is_file() or not any(dest.rglob('*.wasm')) or not any(dest.rglob('*.js')):
         raise ValueError('Webpaket unvollständig')
 
+def repair_photo(apps):
+    # Older PhotoCraft releases omitted eframe imports next to the app glue.
+    folder=apps/'photocraft/app'
+    glue=folder/'photocraft-web.js'
+    if not glue.exists(): return
+    for rel in set(re.findall(r"""['"]\./(snippets/eframe-[0-9a-f]+/inline[0-9]+\.js)['"]""",glue.read_text())):
+        dest=folder/rel
+        if dest.exists(): continue
+        matches=list(apps.glob('*/'+rel))
+        if not matches or len({p.read_bytes() for p in matches})!=1:
+            raise ValueError('Kein eindeutiges eframe-Modul für '+rel)
+        dest.parent.mkdir(parents=True,exist_ok=True)
+        shutil.copyfile(matches[0],dest)
+        print('PhotoCraft: ergänzt aus',matches[0].relative_to(apps))
+
 def build(fetch=release):
     out=ROOT/'dist'
     if out.exists(): shutil.rmtree(out)
@@ -65,6 +80,7 @@ def build(fetch=release):
             <h2>{app['title']} <span>↗</span></h2><p>{app['task']}</p></div></a>
             <div class="foot"><a href="https://github.com/storytold/{name}" target="_blank" rel="noopener">GitHub · {escape(tag)}</a>
             <button type="button" aria-pressed="false" aria-label="{app['title']} als Favorit">☆</button></div></article>""")
+    repair_photo(out/'apps')
     page=out/'index.html'
     page.write_text(page.read_text().replace('<!--cards-->',''.join(cards)))
     (out/'versions.json').write_text(json.dumps(versions,indent=2))
