@@ -2,6 +2,9 @@ name: Studio Sechs
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - '.github/workflows/check.yml'
+      - 'README.md'
   workflow_dispatch:
   schedule:
     - cron: '17 5 * * 1'
@@ -19,6 +22,8 @@ jobs:
           persist-credentials: false
       - run: python3 tools/test_build.py
       - run: python3 tools/build.py
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
